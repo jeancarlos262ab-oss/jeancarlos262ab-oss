@@ -16,99 +16,64 @@
  ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚══════╝
 ```
 
-```text
-┌─[ jean@buap:~ ]────────────────────────────────────────────────┐
-│ $ whoami                                                       │
-│ > Jean Carlos Amado Barrales                                   │
-│                                                                │
-│ $ cat role.txt                                                 │
-│ > Full Stack Developer                                         │
-│ > Ing. en Ciencias de la Computación @ BUAP  [2025 - 2030]     │
-│                                                                │
-│ $ cat about.txt                                                │
-│ > Construyo productos completos, desde la idea hasta que       │
-│   funcionan.                                                   │
-│ > Hackathons nacionales: fintech, salud, retail y educación.   │
-│                                                                │
-│ $ status                                                       │
-│ > [●] abierto a colaborar en proyectos que me reten            │
-└────────────────────────────────────────────────────────────────┘
-```
+Full Stack Developer y estudiante de Ingeniería en Ciencias de la Computación en la BUAP.<br/>
+Construyo productos completos, desde la idea hasta que funcionan.
 
 </div>
 
----
+<br/>
 
-### `$ ls ~/stack`
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-stack-dark.svg"/><img src="assets/h-stack.svg" width="100%" alt="Stack"/></picture>
 
-```text
-~/stack
-│
-├── lenguajes/
-│   ├── python
-│   ├── typescript
-│   └── dart
-│
-├── frontend/
-│   ├── react · next.js · astro · vite
-│   └── three.js · d3.js
-│
-├── mobile/
-│   └── flutter
-│
-├── backend/
-│   └── fastapi
-│
-└── cloud/
-    └── aws  (lambda · bedrock)
-```
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg"/><img src="assets/stack.svg" width="100%" alt="Python, TypeScript, Dart, React, Next.js, Astro, Vite, Three.js, D3.js, Flutter, FastAPI, AWS"/></picture>
+</p>
 
-### `$ ls ~/reconocimientos`
+<br/>
 
-```text
-~/reconocimientos
-│
-├── [3er lugar]  FEPRO 2026                          Dacty        sep 2026
-├── [Finalista]  Hackathon SPEI® Banxico 2025        BEXI         nov 2025
-├── [ Top 5 % ]  Concurso Internacional de Ciencias  Computación  feb 2025
-└── [1er lugar]  Feria de Ciencias y Tecnología      SyncWellth   ene 2025
-```
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-awards-dark.svg"/><img src="assets/h-awards.svg" width="100%" alt="Reconocimientos"/></picture>
 
-### `$ ls ~/proyectos`
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/award-1-dark.svg"/><img src="assets/award-1.svg" width="49%" alt="3er lugar: FEPRO 2026"/></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/award-2-dark.svg"/><img src="assets/award-2.svg" width="49%" alt="Finalista nacional: Hackathon SPEI® Banxico 2025"/></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/award-3-dark.svg"/><img src="assets/award-3.svg" width="49%" alt="Top 5 %: Concurso Internacional de Ciencias"/></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/award-4-dark.svg"/><img src="assets/award-4.svg" width="49%" alt="1er lugar: Feria de Ciencias y Tecnología 2025"/></picture>
+</p>
 
-<pre>
-~/proyectos <i>(repos públicos)</i>
-│
-├── <a href="https://github.com/jeancarlos262ab-oss/Abordo">Abordo</a>      Dart        Hackatón México · pey
-├── <a href="https://github.com/jeancarlos262ab-oss/3BQuest">3BQuest</a>     JavaScript  Hackatón Tiendas 3B
-├── <a href="https://github.com/jeancarlos262ab-oss/SyncWellth">SyncWellth</a>  Python      Feria de Ciencias 2025 · CECyTE
-├── <a href="https://github.com/jeancarlos262ab-oss/KairoLunar">KairoLunar</a>  TypeScript  NASA Space Apps 2026
-├── <a href="https://github.com/jeancarlos262ab-oss/Arcus">Arcus</a>       Python      Hackathon IA con Kiro
-├── <a href="https://github.com/jeancarlos262ab-oss/Glifo">Glifo</a>       JavaScript  Hackatón ARPA BUAP
-├── <a href="https://github.com/jeancarlos262ab-oss/FinKaan">FinKaan</a>     Dart        Genius Arena Hackathon
-└── <a href="https://github.com/jeancarlos262ab-oss/ChefCam">ChefCam</a>     Dart        App con Gemini API
-</pre>
+<br/>
 
-### `$ ls ~/contacto`
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-projects-dark.svg"/><img src="assets/h-projects.svg" width="100%" alt="Proyectos"/></picture>
 
-<pre>
-~/contacto
-│
-├── mail      <a href="mailto:jeancarlos262ab@gmail.com">jeancarlos262ab@gmail.com</a>
-├── linkedin  <a href="https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397">in/jean-carlos-amado-barrales</a>
-└── github    <a href="https://github.com/jeancarlos262ab-oss">@jeancarlos262ab-oss</a>
-</pre>
+<p align="center">
+  <a href="https://github.com/jeancarlos262ab-oss/Abordo"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-abordo-dark.svg"/><img src="assets/proj-abordo.svg" width="49%" alt="Abordo: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/3BQuest"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-3bquest-dark.svg"/><img src="assets/proj-3bquest.svg" width="49%" alt="3BQuest: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/SyncWellth"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-syncwellth-dark.svg"/><img src="assets/proj-syncwellth.svg" width="49%" alt="SyncWellth: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/KairoLunar"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-kairolunar-dark.svg"/><img src="assets/proj-kairolunar.svg" width="49%" alt="KairoLunar: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/Arcus"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-arcus-dark.svg"/><img src="assets/proj-arcus.svg" width="49%" alt="Arcus: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/Glifo"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-glifo-dark.svg"/><img src="assets/proj-glifo.svg" width="49%" alt="Glifo: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/FinKaan"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-finkaan-dark.svg"/><img src="assets/proj-finkaan.svg" width="49%" alt="FinKaan: repositorio en GitHub"/></picture></a>
+  <a href="https://github.com/jeancarlos262ab-oss/ChefCam"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/proj-chefcam-dark.svg"/><img src="assets/proj-chefcam.svg" width="49%" alt="ChefCam: repositorio en GitHub"/></picture></a>
+</p>
 
----
+<br/>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-stats-dark.svg"/><img src="assets/h-stats.svg" width="100%" alt="GitHub"/></picture>
 
-```text
-┌─[ exit 0 ]─────────────────────────────────────────────────────┐
-│ $ echo "Gracias por pasar. Hablemos."                          │
-│ > Gracias por pasar. Hablemos.                                 │
-│ $ _                                                            │
-└────────────────────────────────────────────────────────────────┘
-```
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=jeancarlos262ab-oss&show_icons=true&custom_title=Estad%C3%ADsticas&bg_color=00000000&border_color=404040&title_color=fafafa&text_color=a3a3a3&icon_color=fafafa&ring_color=fafafa&locale=es&disable_animations=true"/><img src="https://github-readme-stats.vercel.app/api?username=jeancarlos262ab-oss&show_icons=true&custom_title=Estad%C3%ADsticas&bg_color=00000000&border_color=e5e5e5&title_color=0a0a0a&text_color=737373&icon_color=0a0a0a&ring_color=0a0a0a&locale=es&disable_animations=true" width="49%" alt="Estadísticas de GitHub"/></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=jeancarlos262ab-oss&layout=compact&langs_count=6&custom_title=Lenguajes&bg_color=00000000&border_color=404040&title_color=fafafa&text_color=a3a3a3&icon_color=fafafa&ring_color=fafafa&locale=es&disable_animations=true"/><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=jeancarlos262ab-oss&layout=compact&langs_count=6&custom_title=Lenguajes&bg_color=00000000&border_color=e5e5e5&title_color=0a0a0a&text_color=737373&icon_color=0a0a0a&ring_color=0a0a0a&locale=es&disable_animations=true" width="49%" alt="Lenguajes más usados"/></picture>
+</p>
 
-</div>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com?user=jeancarlos262ab-oss&theme=transparent&locale=es&hide_border=false&border=404040&stroke=404040&ring=FAFAFA&fire=FAFAFA&currStreakNum=FAFAFA&sideNums=FAFAFA&currStreakLabel=FAFAFA&sideLabels=A3A3A3&dates=A3A3A3"/><img src="https://streak-stats.demolab.com?user=jeancarlos262ab-oss&theme=transparent&locale=es&hide_border=false&border=E5E5E5&stroke=E5E5E5&ring=0A0A0A&fire=0A0A0A&currStreakNum=0A0A0A&sideNums=0A0A0A&currStreakLabel=0A0A0A&sideLabels=737373&dates=737373" width="82%" alt="Racha de contribuciones"/></picture>
+</p>
+
+<br/>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/h-contact-dark.svg"/><img src="assets/h-contact.svg" width="100%" alt="Contacto"/></picture>
+
+<p align="center">
+  <a href="mailto:jeancarlos262ab@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-mail-dark.svg"/><img src="assets/btn-mail.svg" alt="Correo"/></picture></a>&nbsp;
+  <a href="https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-linkedin-dark.svg"/><img src="assets/btn-linkedin.svg" alt="LinkedIn"/></picture></a>&nbsp;
+  <a href="https://github.com/jeancarlos262ab-oss"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-github-dark.svg"/><img src="assets/btn-github.svg" alt="GitHub"/></picture></a>
+</p>
