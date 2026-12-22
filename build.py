@@ -22,11 +22,18 @@ def text(x, y, s, size=14, fill=None, extra=""):
 
 def svg(name, h, body, w=W):
     css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}")
-    if name == "stats":  # ciclo de 20 s: cada pieza aparece de golpe en su turno
-        delays = sorted({int(d) for d in re.findall(r'data-t="(\d+)"', body)})
-        css += "".join(f".t{d}{{animation:k{d} 20s step-end infinite}}@keyframes k{d}{{0%{{opacity:0}}{max(d, 1) / 200:.3f}%{{opacity:1}}}}" for d in delays)
+    if name == "stats":  # ciclo de 20 s: entra con transición, permanece y sale
+        css += ".a{animation:20s infinite;transform-box:fill-box;transform-origin:center}"
+        hidden = {"pop": "scale(0)", "slide": "translateX(320px)", "grow": "scaleY(0)"}
+        for kind, d in sorted(set(re.findall(r'data-(pop|slide|grow)="(\d+)"', body))):
+            start, end = int(d) / 200, (int(d) + 700) / 200  # ms -> % del ciclo
+            css += (f".{kind}{d}{{animation-name:{kind}{d}}}@keyframes {kind}{d}{{"
+                    f"0%,{start:.2f}%{{transform:{hidden[kind]};animation-timing-function:cubic-bezier(.22,1,.36,1)}}"
+                    f"{end:.2f}%,94%{{transform:none;animation-timing-function:cubic-bezier(.64,0,.78,0)}}"
+                    f"97.5%,100%{{transform:{hidden[kind]}}}}}")
         css += "@media(prefers-reduced-motion:reduce){*{animation:none!important}}"
-        body = re.sub(r'data-t="(\d+)"', r'class="t\1"', body)
+        css += "".join(f".grow{d}{{transform-origin:bottom}}" for d in re.findall(r'data-grow="(\d+)"', body))
+        body = re.sub(r'data-(pop|slide|grow)="(\d+)"', r'class="a \1\2"', body)
     (OUT / f"{name}-{THEME}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
         f'<style>{css}</style>{body}</svg>', encoding="utf-8")
@@ -151,11 +158,12 @@ def stats():
     t = 200  # milisegundo en que aparece la siguiente pieza
     for i, (label, v) in enumerate(bars):
         x, n = 30 + i * 100, max(1, round(v / top * 10)) if v else 0
-        for k in range(n):
-            t += 120
-            body += f'<rect data-t="{t}" x="{x}" y="{182-k*11}" width="56" height="9" fill="{RED}"/>'
+        t += 250
+        column = "".join(f'<rect x="{x}" y="{182-k*11}" width="56" height="9" fill="{RED}"/>' for k in range(n))
+        if column:
+            body += f'<g data-grow="{t}">{column}</g>'
         value = text(x + 28, 178 - n * 11, v, 13, FG, 'text-anchor="middle"')
-        body += f'<g data-t="{t}">{value}</g>' + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
+        body += f'<g data-pop="{t}">{value}</g>' + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
     langs = {}
     for r in repos["nodes"]:
         for e in r["languages"]["edges"]:
@@ -165,8 +173,8 @@ def stats():
         y, op = 70 + i * 26, 1 - i * 0.14
         row = f'<rect x="560" y="{y-10}" width="11" height="11" fill="{RED}" fill-opacity="{op:.2f}"/>'
         row += text(580, y, name, 12) + text(810, y, f"{size/total:.1%}", 12, MUTED, 'text-anchor="end"')
-        t += 600
-        body += f'<g data-t="{t}">{row}</g>'
+        t += 400
+        body += f'<g data-slide="{t}">{row}</g>'
     days = [d for w in cal["weeks"] for d in w["contributionDays"]]
     longest = run = 0
     for d in days:
@@ -180,18 +188,20 @@ def stats():
         current += 1
     peak = max(d["contributionCount"] for d in days) or 1
     for wi, week in enumerate(cal["weeks"]):
+        t += 40
+        column = ""
         for d in week["contributionDays"]:
             row = (dt.date.fromisoformat(d["date"]).weekday() + 1) % 7
             c = d["contributionCount"]
             fill = RED if c else DIM
             op = 0.35 + 0.65 * min(1, c / peak * 2) if c else 0.55
-            t += 20
-            body += f'<rect data-t="{t}" x="{24+wi*11.6:.1f}" y="{250+row*11.6:.1f}" width="9.6" height="9.6" fill="{fill}" fill-opacity="{op:.2f}"/>'
+            column += f'<rect x="{24+wi*11.6:.1f}" y="{250+row*11.6:.1f}" width="9.6" height="9.6" fill="{fill}" fill-opacity="{op:.2f}"/>'
+        body += f'<g data-grow="{t}">{column}</g>'
     for x, v, label in [(660, cal["totalContributions"], "contributions this year"), (660, f"{current} day{'s' if current != 1 else ''}", "current streak"), (660, f"{longest} days", "longest streak")]:
         y = 264 + [ "contributions this year", "current streak", "longest streak"].index(label) * 34
         row = text(x, y, v, 16, RED, 'font-weight="700"') + text(x, y + 13, label, 10, MUTED)
-        t += 500
-        body += f'<g data-t="{t}">{row}</g>'
+        t += 300
+        body += f'<g data-slide="{t}">{row}</g>'
     svg("stats", 364, body)
 
 PROJECTS = [
@@ -222,12 +232,17 @@ CONTACTS = [
      "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRUE0MzM1IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R21haWw8L3RpdGxlPjxwYXRoIGQ9Ik0yNCA1LjQ1N3YxMy45MDljMCAuOTA0LS43MzIgMS42MzYtMS42MzYgMS42MzZoLTMuODE5VjExLjczTDEyIDE2LjY0bC02LjU0NS00LjkxdjkuMjczSDEuNjM2QTEuNjM2IDEuNjM2IDAgMCAxIDAgMTkuMzY2VjUuNDU3YzAtMi4wMjMgMi4zMDktMy4xNzggMy45MjctMS45NjRMNS40NTUgNC42NCAxMiA5LjU0OGw2LjU0NS00LjkxIDEuNTI4LTEuMTQ1QzIxLjY5IDIuMjggMjQgMy40MzQgMjQgNS40NTd6Ii8+PC9zdmc+"),
     ("linkedin", "LinkedIn", "https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397",
      "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMEE2NkMyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBkPSJNMTE2IDNIMTJhOC45MSA4LjkxIDAgMDAtOSA4Ljh2MTA0LjQyYTguOTEgOC45MSAwIDAwOSA4Ljc4aDEwNGE4LjkzIDguOTMgMCAwMDktOC44MVYxMS43N0E4LjkzIDguOTMgMCAwMDExNiAzek0zOS4xNyAxMDdIMjEuMDZWNDguNzNoMTguMTF6bS05LTY2LjIxYTEwLjUgMTAuNSAwIDExMTAuNDktMTAuNSAxMC41IDEwLjUgMCAwMS0xMC41NCAxMC40OHpNMTA3IDEwN0g4OC44OVY3OC42NWMwLTYuNzUtLjEyLTE1LjQ0LTkuNDEtMTUuNDRzLTEwLjg3IDcuMzYtMTAuODcgMTVWMTA3SDUwLjUzVjQ4LjczaDE3LjM2djhoLjI0YzIuNDItNC41OCA4LjMyLTkuNDEgMTcuMTMtOS40MUMxMDMuNiA0Ny4yOCAxMDcgNTkuMzUgMTA3IDc1eiIvPjwvc3ZnPg=="),
+    ("portfolio", "Portfolio", "https://jean-amado.vercel.app", None),  # icono: globo
 ]
 
 def contacts():
     for slug, label, _, uri in CONTACTS:
         body = f'<rect x="1" y="1" width="148" height="42" rx="10" fill="none" stroke="{DIM}" stroke-width="2"/>'
-        body += f'<image x="22" y="12" width="20" height="20" href="{uri}"/>' + text(54, 27, label, 14, FG, 'font-weight="700"')
+        if uri:
+            body += f'<image x="22" y="12" width="20" height="20" href="{uri}"/>'
+        else:
+            body += f'<path d="M23 22h18M32 13a9 9 0 1 0 0 18a9 9 0 1 0 0-18M32 13c-6 5-6 13 0 18c6-5 6-13 0-18" fill="none" stroke="{FG}" stroke-width="1.6"/>'
+        body += text(54, 27, label, 14, FG, 'font-weight="700"')
         svg(f"contact-{slug}", 44, body, 150)
 
 def readme():
