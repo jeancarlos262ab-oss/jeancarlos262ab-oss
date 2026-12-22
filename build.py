@@ -1,5 +1,5 @@
 """Genera los SVG del perfil. Las estadísticas salen de la API de GitHub (necesita GITHUB_TOKEN)."""
-import base64, datetime as dt, hashlib, io, json, os, urllib.request
+import base64, datetime as dt, hashlib, io, json, os, re, urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -21,12 +21,12 @@ def text(x, y, s, size=14, fill=None, extra=""):
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" {extra}>{escape(str(s))}</text>'
 
 def svg(name, h, body, w=W):
-    css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}"
-           ".p{animation:in 20s infinite both}@keyframes in{0%{opacity:0}3%,96%{opacity:1}99%,100%{opacity:0}}"
-           ".r{animation:row 20s infinite both}@keyframes row{0%{opacity:0;transform:translateX(-24px)}"
-           "3%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}"
-           ".b{animation:blink 1.1s steps(2) infinite}@keyframes blink{50%{opacity:0}}"
-           "@media(prefers-reduced-motion:reduce){*{animation:none!important}}")
+    css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}")
+    if name == "stats":  # ciclo de 20 s: cada pieza aparece de golpe en su turno
+        delays = sorted({int(d) for d in re.findall(r'data-t="(\d+)"', body)})
+        css += "".join(f".t{d}{{animation:k{d} 20s step-end infinite}}@keyframes k{d}{{0%{{opacity:0}}{max(d, 1) / 200:.3f}%{{opacity:1}}}}" for d in delays)
+        css += "@media(prefers-reduced-motion:reduce){*{animation:none!important}}"
+        body = re.sub(r'data-t="(\d+)"', r'class="t\1"', body)
     (OUT / f"{name}-{THEME}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
         f'<style>{css}</style>{body}</svg>', encoding="utf-8")
@@ -148,12 +148,14 @@ def stats():
     bars = [("commits (year)", u["contributionsCollection"]["totalCommitContributions"]), ("PRs", u["pullRequests"]["totalCount"]),
             ("issues", u["issues"]["totalCount"]), ("stars", sum(r["stargazerCount"] for r in repos["nodes"])), ("repos", repos["totalCount"])]
     top = max(v for _, v in bars) or 1
+    t = 200  # milisegundo en que aparece la siguiente pieza
     for i, (label, v) in enumerate(bars):
         x, n = 30 + i * 100, max(1, round(v / top * 10)) if v else 0
         for k in range(n):
-            body += f'<rect class="p" style="animation-delay:{k*70}ms" x="{x}" y="{182-k*11}" width="56" height="9" fill="{RED}"/>'
+            t += 120
+            body += f'<rect data-t="{t}" x="{x}" y="{182-k*11}" width="56" height="9" fill="{RED}"/>'
         value = text(x + 28, 178 - n * 11, v, 13, FG, 'text-anchor="middle"')
-        body += f'<g class="p" style="animation-delay:{n*70}ms">{value}</g>' + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
+        body += f'<g data-t="{t}">{value}</g>' + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
     langs = {}
     for r in repos["nodes"]:
         for e in r["languages"]["edges"]:
@@ -163,7 +165,8 @@ def stats():
         y, op = 70 + i * 26, 1 - i * 0.14
         row = f'<rect x="560" y="{y-10}" width="11" height="11" fill="{RED}" fill-opacity="{op:.2f}"/>'
         row += text(580, y, name, 12) + text(810, y, f"{size/total:.1%}", 12, MUTED, 'text-anchor="end"')
-        body += f'<g class="r" style="animation-delay:{800+i*600}ms">{row}</g>'
+        t += 600
+        body += f'<g data-t="{t}">{row}</g>'
     days = [d for w in cal["weeks"] for d in w["contributionDays"]]
     longest = run = 0
     for d in days:
@@ -182,11 +185,13 @@ def stats():
             c = d["contributionCount"]
             fill = RED if c else DIM
             op = 0.35 + 0.65 * min(1, c / peak * 2) if c else 0.55
-            body += f'<rect class="p" style="animation-delay:{wi*20}ms" x="{24+wi*11.6:.1f}" y="{250+row*11.6:.1f}" width="9.6" height="9.6" fill="{fill}" fill-opacity="{op:.2f}"/>'
+            t += 20
+            body += f'<rect data-t="{t}" x="{24+wi*11.6:.1f}" y="{250+row*11.6:.1f}" width="9.6" height="9.6" fill="{fill}" fill-opacity="{op:.2f}"/>'
     for x, v, label in [(660, cal["totalContributions"], "contributions this year"), (660, f"{current} day{'s' if current != 1 else ''}", "current streak"), (660, f"{longest} days", "longest streak")]:
         y = 264 + [ "contributions this year", "current streak", "longest streak"].index(label) * 34
         row = text(x, y, v, 16, RED, 'font-weight="700"') + text(x, y + 13, label, 10, MUTED)
-        body += f'<g class="r" style="animation-delay:{1200+(y-264)//34*500}ms">{row}</g>'
+        t += 500
+        body += f'<g data-t="{t}">{row}</g>'
     svg("stats", 364, body)
 
 PROJECTS = [
@@ -212,17 +217,24 @@ def footer():
     body += "".join(f'<rect class="p" style="animation-delay:{i*60}ms" x="{24+i*14}" y="70" width="11" height="11" fill="{RED}"/>' for i in range(57))
     svg("footer", 100, body)
 
-# Icono de LinkedIn (Devicon): shields.io ya no lo incluye.
-LINKEDIN_ICON = "data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBkPSJNMTE2IDNIMTJhOC45MSA4LjkxIDAgMDAtOSA4Ljh2MTA0LjQyYTguOTEgOC45MSAwIDAwOSA4Ljc4aDEwNGE4LjkzIDguOTMgMCAwMDktOC44MVYxMS43N0E4LjkzIDguOTMgMCAwMDExNiAzek0zOS4xNyAxMDdIMjEuMDZWNDguNzNoMTguMTF6bS05LTY2LjIxYTEwLjUgMTAuNSAwIDExMTAuNDktMTAuNSAxMC41IDEwLjUgMCAwMS0xMC41NCAxMC40OHpNMTA3IDEwN0g4OC44OVY3OC42NWMwLTYuNzUtLjEyLTE1LjQ0LTkuNDEtMTUuNDRzLTEwLjg3IDcuMzYtMTAuODcgMTVWMTA3SDUwLjUzVjQ4LjczaDE3LjM2djhoLjI0YzIuNDItNC41OCA4LjMyLTkuNDEgMTcuMTMtOS40MUMxMDMuNiA0Ny4yOCAxMDcgNTkuMzUgMTA3IDc1eiIvPjwvc3ZnPg%3D%3D"
+CONTACTS = [
+    ("gmail", "Gmail", "mailto:jeancarlos262ab@gmail.com",
+     "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRUE0MzM1IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R21haWw8L3RpdGxlPjxwYXRoIGQ9Ik0yNCA1LjQ1N3YxMy45MDljMCAuOTA0LS43MzIgMS42MzYtMS42MzYgMS42MzZoLTMuODE5VjExLjczTDEyIDE2LjY0bC02LjU0NS00LjkxdjkuMjczSDEuNjM2QTEuNjM2IDEuNjM2IDAgMCAxIDAgMTkuMzY2VjUuNDU3YzAtMi4wMjMgMi4zMDktMy4xNzggMy45MjctMS45NjRMNS40NTUgNC42NCAxMiA5LjU0OGw2LjU0NS00LjkxIDEuNTI4LTEuMTQ1QzIxLjY5IDIuMjggMjQgMy40MzQgMjQgNS40NTd6Ii8+PC9zdmc+"),
+    ("linkedin", "LinkedIn", "https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397",
+     "data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjMEE2NkMyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBkPSJNMTE2IDNIMTJhOC45MSA4LjkxIDAgMDAtOSA4Ljh2MTA0LjQyYTguOTEgOC45MSAwIDAwOSA4Ljc4aDEwNGE4LjkzIDguOTMgMCAwMDktOC44MVYxMS43N0E4LjkzIDguOTMgMCAwMDExNiAzek0zOS4xNyAxMDdIMjEuMDZWNDguNzNoMTguMTF6bS05LTY2LjIxYTEwLjUgMTAuNSAwIDExMTAuNDktMTAuNSAxMC41IDEwLjUgMCAwMS0xMC41NCAxMC40OHpNMTA3IDEwN0g4OC44OVY3OC42NWMwLTYuNzUtLjEyLTE1LjQ0LTkuNDEtMTUuNDRzLTEwLjg3IDcuMzYtMTAuODcgMTVWMTA3SDUwLjUzVjQ4LjczaDE3LjM2djhoLjI0YzIuNDItNC41OCA4LjMyLTkuNDEgMTcuMTMtOS40MUMxMDMuNiA0Ny4yOCAxMDcgNTkuMzUgMTA3IDc1eiIvPjwvc3ZnPg=="),
+]
+
+def contacts():
+    for slug, label, _, uri in CONTACTS:
+        body = f'<rect x="1" y="1" width="148" height="42" rx="10" fill="none" stroke="{DIM}" stroke-width="2"/>'
+        body += f'<image x="22" y="12" width="20" height="20" href="{uri}"/>' + text(54, 27, label, 14, FG, 'font-weight="700"')
+        svg(f"contact-{slug}", 44, body, 150)
 
 def readme():
     def img(n, alt, w="100%"):
         return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{n}-dark.svg">'
                 f'<img src="assets/{n}-light.svg" width="{w}" alt="{alt}"></picture>')
     cards_md = "\n".join(f'<a href="https://github.com/{USER}/{repo}">{img("card-"+s, n, "49%")}</a>' for s, n, _, _, repo in PROJECTS)
-    def badge(label, color, logo, url):
-        src = f"https://img.shields.io/badge/{label}-{color}?style=for-the-badge&logo={logo}&logoColor=white"
-        return f'<a href="{url}"><img src="{src}" alt="{label}"></a>'
     (ROOT / "README.md").write_text("\n\n".join([
         '<div align="center">',
         img("header", "Jean Carlos Amado Barrales, full-stack developer, Computer Science Engineering at BUAP"),
@@ -230,14 +242,12 @@ def readme():
         img("stack", "Python, Java, C, C++, TypeScript, JavaScript, Dart, React, Next.js, Vite, Astro, Three.js, D3.js, FastAPI, Flutter, Qt, MySQL, PostgreSQL, SQLite, AWS"),
         img("stats", "GitHub statistics"),
         cards_md,
-        "\n".join([badge("GitHub", "181717", "github", f"https://github.com/{USER}"),
-                   badge("Gmail", "EA4335", "gmail", "mailto:jeancarlos262ab@gmail.com"),
-                   badge("LinkedIn", "0A66C2", LINKEDIN_ICON, "https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397")]),
+        "\n".join(f'<a href="{url}">{img("contact-" + slug, label, "150")}</a>' for slug, label, url, _ in CONTACTS),
         img("footer", "git push origin main"),
         "</div>"]) + "\n", encoding="utf-8")
 
 for THEME, colors in THEMES.items():
     RED, DIM, BG, FG, MUTED = colors.values()
-    for part in (header, about, stack, stats, cards, footer):
+    for part in (header, about, stack, stats, cards, contacts, footer):
         part()
 readme()
