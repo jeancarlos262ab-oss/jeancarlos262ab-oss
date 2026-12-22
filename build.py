@@ -56,7 +56,7 @@ def portrait(x, y, size):
     s = size / n
     return "".join(
         f'<rect class="p" style="animation-delay:{j*25}ms" x="{x+i*s:.1f}" y="{y+j*s:.1f}" width="{s-1:.1f}" height="{s-1:.1f}" fill="{RED}" fill-opacity="{(v if THEME == 'dark' else 255 - v)/255:.2f}"/>'
-        for j in range(n) for i in range(n) if ((v := g.getpixel((i, j))) > 25 if THEME == "dark" else v < 230))
+        for j in range(n) for i in range(n) for v in [g.getpixel((i, j))] if (v > 25 if THEME == "dark" else v < 230))
 
 NAME_ASCII = """\
      ██╗███████╗ █████╗ ███╗   ██╗     ██████╗
