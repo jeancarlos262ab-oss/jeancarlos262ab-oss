@@ -59,24 +59,12 @@ def portrait(x, y, size):
         for j in range(n) for i in range(n) if ((v := g.getpixel((i, j))) > 25 if THEME == "dark" else v < 230))
 
 NAME_ASCII = """\
-     ██╗███████╗ █████╗ ███╗   ██╗     ██████╗ █████╗ ██████╗ ██╗      ██████╗ ███████╗
-     ██║██╔════╝██╔══██╗████╗  ██║    ██╔════╝██╔══██╗██╔══██╗██║     ██╔═══██╗██╔════╝
-     ██║█████╗  ███████║██╔██╗ ██║    ██║     ███████║██████╔╝██║     ██║   ██║███████╗
-██   ██║██╔══╝  ██╔══██║██║╚██╗██║    ██║     ██╔══██║██╔══██╗██║     ██║   ██║╚════██║
-╚█████╔╝███████╗██║  ██║██║ ╚████║    ╚██████╗██║  ██║██║  ██║███████╗╚██████╔╝███████║
- ╚════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝     ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚══════╝
- █████╗ ███╗   ███╗ █████╗ ██████╗  ██████╗
-██╔══██╗████╗ ████║██╔══██╗██╔══██╗██╔═══██╗
-███████║██╔████╔██║███████║██║  ██║██║   ██║
-██╔══██║██║╚██╔╝██║██╔══██║██║  ██║██║   ██║
-██║  ██║██║ ╚═╝ ██║██║  ██║██████╔╝╚██████╔╝
-╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝
-██████╗  █████╗ ██████╗ ██████╗  █████╗ ██╗     ███████╗███████╗
-██╔══██╗██╔══██╗██╔══██╗██╔══██╗██╔══██╗██║     ██╔════╝██╔════╝
-██████╔╝███████║██████╔╝██████╔╝███████║██║     █████╗  ███████╗
-██╔══██╗██╔══██║██╔══██╗██╔══██╗██╔══██║██║     ██╔══╝  ╚════██║
-██████╔╝██║  ██║██║  ██║██║  ██║██║  ██║███████╗███████╗███████║
-╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝"""
+     ██╗███████╗ █████╗ ███╗   ██╗     ██████╗
+     ██║██╔════╝██╔══██╗████╗  ██║    ██╔════╝
+     ██║█████╗  ███████║██╔██╗ ██║    ██║
+██   ██║██╔══╝  ██╔══██║██║╚██╗██║    ██║
+╚█████╔╝███████╗██║  ██║██║ ╚████║    ╚██████╗██╗
+ ╚════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝     ╚═════╝╚═╝"""
 
 def ascii_art(x, y, cw=8, ch=14):
     """Dibuja el arte ASCII con figuras, para que se vea igual con cualquier fuente."""
@@ -94,10 +82,10 @@ def ascii_art(x, y, cw=8, ch=14):
     return f'<g class="p"><path d="{blocks}" fill="{RED}"/><path d="{lines}" stroke="{MUTED}" stroke-width="1.5" fill="none"/></g>'
 
 def header():
-    body = ascii_art(24, 24) + portrait(636, 130, 176)
-    body += text(24, 314, "Full-stack developer who builds complete products", 15)
-    body += f'<rect x="24" y="328" width="8" height="8" fill="{RED}"/>' + text(40, 336, "Computer Science Engineering, BUAP", 13, MUTED)
-    svg("header", 356, body)
+    body = ascii_art(24, 40, 11, 19) + portrait(636, 24, 176)
+    body += text(24, 182, "Full-stack developer who builds complete products", 15)
+    body += f'<rect x="24" y="196" width="8" height="8" fill="{RED}"/>' + text(40, 204, "Computer Science Engineering, BUAP", 13, MUTED)
+    svg("header", 224, body)
 
 def about():
     log = [("sep 2026", "3rd place at FEPRO 2026 with Dacty (sign language translator)"),
@@ -212,17 +200,17 @@ def footer():
     body += "".join(f'<rect class="p" style="animation-delay:{i*60}ms" x="{24+i*14}" y="70" width="11" height="11" fill="{RED}"/>' for i in range(57))
     svg("footer", 100, body)
 
+# Icono de LinkedIn (Devicon): shields.io ya no lo incluye.
+LINKEDIN_ICON = "data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBkPSJNMTE2IDNIMTJhOC45MSA4LjkxIDAgMDAtOSA4Ljh2MTA0LjQyYTguOTEgOC45MSAwIDAwOSA4Ljc4aDEwNGE4LjkzIDguOTMgMCAwMDktOC44MVYxMS43N0E4LjkzIDguOTMgMCAwMDExNiAzek0zOS4xNyAxMDdIMjEuMDZWNDguNzNoMTguMTF6bS05LTY2LjIxYTEwLjUgMTAuNSAwIDExMTAuNDktMTAuNSAxMC41IDEwLjUgMCAwMS0xMC41NCAxMC40OHpNMTA3IDEwN0g4OC44OVY3OC42NWMwLTYuNzUtLjEyLTE1LjQ0LTkuNDEtMTUuNDRzLTEwLjg3IDcuMzYtMTAuODcgMTVWMTA3SDUwLjUzVjQ4LjczaDE3LjM2djhoLjI0YzIuNDItNC41OCA4LjMyLTkuNDEgMTcuMTMtOS40MUMxMDMuNiA0Ny4yOCAxMDcgNTkuMzUgMTA3IDc1eiIvPjwvc3ZnPg%3D%3D"
+
 def readme():
     def img(n, alt, w="100%"):
         return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{n}-dark.svg">'
                 f'<img src="assets/{n}-light.svg" width="{w}" alt="{alt}"></picture>')
-    def badge(label, logo, url):
-        src = lambda bg, fg: f"https://img.shields.io/badge/{label}-{bg}?style=for-the-badge" + (f"&logo={logo}&logoColor={fg}" if logo else "")
-        light, dark = src("171717", "white"), src("fafafa", "black")
-        return (f'<a href="{url}"><picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
-                f'<img src="{light}" alt="{label}"></picture></a>')
     cards_md = "\n".join(f'<a href="https://github.com/{USER}/{repo}">{img("card-"+s, n, "49%")}</a>' for s, n, _, _, repo in PROJECTS)
-    badge = lambda label, logo, url: f'<a href="{url}"><img src="https://img.shields.io/badge/{label}-08060a?style=for-the-badge&logo={logo}&logoColor=ff3b3b" alt="{label}"></a>'
+    def badge(label, color, logo, url):
+        src = f"https://img.shields.io/badge/{label}-{color}?style=for-the-badge&logo={logo}&logoColor=white"
+        return f'<a href="{url}"><img src="{src}" alt="{label}"></a>'
     (ROOT / "README.md").write_text("\n\n".join([
         '<div align="center">',
         img("header", "Jean Carlos Amado Barrales, full-stack developer, Computer Science Engineering at BUAP"),
@@ -230,9 +218,9 @@ def readme():
         img("stack", "Python, Java, C, C++, TypeScript, JavaScript, Dart, React, Next.js, Vite, Astro, Three.js, D3.js, FastAPI, Flutter, Qt, MySQL, PostgreSQL, SQLite, AWS"),
         img("stats", "GitHub statistics"),
         cards_md,
-        "\n".join([badge("GitHub", "github", f"https://github.com/{USER}"),
-                   badge("Email", "gmail", "mailto:jeancarlos262ab@gmail.com"),
-                   badge("LinkedIn", "", "https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397")]),
+        "\n".join([badge("GitHub", "181717", "github", f"https://github.com/{USER}"),
+                   badge("Gmail", "EA4335", "gmail", "mailto:jeancarlos262ab@gmail.com"),
+                   badge("LinkedIn", "0A66C2", LINKEDIN_ICON, "https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397")]),
         img("footer", "git push origin main"),
         "</div>"]) + "\n", encoding="utf-8")
 

@@ -15,9 +15,9 @@
 <a href="https://github.com/jeancarlos262ab-oss/FinKaan"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-finkaan-dark.svg"><img src="assets/card-finkaan-light.svg" width="49%" alt="FinKaan"></picture></a>
 <a href="https://github.com/jeancarlos262ab-oss/3BQuest"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-quest-dark.svg"><img src="assets/card-quest-light.svg" width="49%" alt="3B Quest"></picture></a>
 
-<a href="https://github.com/jeancarlos262ab-oss"><img src="https://img.shields.io/badge/GitHub-08060a?style=for-the-badge&logo=github&logoColor=ff3b3b" alt="GitHub"></a>
-<a href="mailto:jeancarlos262ab@gmail.com"><img src="https://img.shields.io/badge/Email-08060a?style=for-the-badge&logo=gmail&logoColor=ff3b3b" alt="Email"></a>
-<a href="https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397"><img src="https://img.shields.io/badge/LinkedIn-08060a?style=for-the-badge&logo=&logoColor=ff3b3b" alt="LinkedIn"></a>
+<a href="https://github.com/jeancarlos262ab-oss"><img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
+<a href="mailto:jeancarlos262ab@gmail.com"><img src="https://img.shields.io/badge/Gmail-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Gmail"></a>
+<a href="https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4Ij48cGF0aCBkPSJNMTE2IDNIMTJhOC45MSA4LjkxIDAgMDAtOSA4Ljh2MTA0LjQyYTguOTEgOC45MSAwIDAwOSA4Ljc4aDEwNGE4LjkzIDguOTMgMCAwMDktOC44MVYxMS43N0E4LjkzIDguOTMgMCAwMDExNiAzek0zOS4xNyAxMDdIMjEuMDZWNDguNzNoMTguMTF6bS05LTY2LjIxYTEwLjUgMTAuNSAwIDExMTAuNDktMTAuNSAxMC41IDEwLjUgMCAwMS0xMC41NCAxMC40OHpNMTA3IDEwN0g4OC44OVY3OC42NWMwLTYuNzUtLjEyLTE1LjQ0LTkuNDEtMTUuNDRzLTEwLjg3IDcuMzYtMTAuODcgMTVWMTA3SDUwLjUzVjQ4LjczaDE3LjM2djhoLjI0YzIuNDItNC41OCA4LjMyLTkuNDEgMTcuMTMtOS40MUMxMDMuNiA0Ny4yOCAxMDcgNTkuMzUgMTA3IDc1eiIvPjwvc3ZnPg%3D%3D&logoColor=white" alt="LinkedIn"></a>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg"><img src="assets/footer-light.svg" width="100%" alt="git push origin main"></picture>
 
