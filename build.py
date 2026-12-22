@@ -22,7 +22,9 @@ def text(x, y, s, size=14, fill=None, extra=""):
 
 def svg(name, h, body, w=W):
     css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}"
-           ".p{animation:in .5s both}@keyframes in{from{opacity:0}}"
+           ".p{animation:in 20s infinite both}@keyframes in{0%{opacity:0}3%,96%{opacity:1}99%,100%{opacity:0}}"
+           ".r{animation:row 20s infinite both}@keyframes row{0%{opacity:0;transform:translateX(-24px)}"
+           "3%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}"
            ".b{animation:blink 1.1s steps(2) infinite}@keyframes blink{50%{opacity:0}}"
            "@media(prefers-reduced-motion:reduce){*{animation:none!important}}")
     (OUT / f"{name}-{THEME}.svg").write_text(
@@ -46,17 +48,24 @@ def portrait(x, y, size):
         from PIL import Image, ImageOps
         src = local or io.BytesIO(get(f"https://github.com/{USER}.png?size=400"))
         img = Image.open(src).convert("RGBA")
+        try:  # quita el fondo de la foto
+            from rembg import new_session, remove
+            img = remove(img, session=new_session("u2net_human_seg"))
+        except Exception as e:
+            print("No se pudo quitar el fondo:", e)
         base = Image.new("RGBA", img.size, "black")
         base.alpha_composite(img)
         n = 44
-        g = ImageOps.autocontrast(ImageOps.fit(base.convert("L"), (n, n)))
+        a = ImageOps.fit(img.getchannel("A"), (n, n))
+        mask = a.point(lambda p: 255 if p > 127 else 0)
+        g = ImageOps.autocontrast(ImageOps.fit(base.convert("L"), (n, n)), mask=mask)
     except Exception as e:
         print("Sin retrato:", e)
         return ""
     s = size / n
     return "".join(
-        f'<rect class="p" style="animation-delay:{j*25}ms" x="{x+i*s:.1f}" y="{y+j*s:.1f}" width="{s-1:.1f}" height="{s-1:.1f}" fill="{RED}" fill-opacity="{(v if THEME == 'dark' else 255 - v)/255:.2f}"/>'
-        for j in range(n) for i in range(n) for v in [g.getpixel((i, j))] if (v > 25 if THEME == "dark" else v < 230))
+        f'<rect class="p" style="animation-delay:{j*25}ms" x="{x+i*s:.1f}" y="{y+j*s:.1f}" width="{s-1:.1f}" height="{s-1:.1f}" fill="{RED}" fill-opacity="{0.2 + 0.8 * (v if THEME == 'dark' else 255 - v)/255:.2f}"/>'
+        for j in range(n) for i in range(n) for v in [g.getpixel((i, j))] if mask.getpixel((i, j)))
 
 NAME_ASCII = """\
      ██╗███████╗ █████╗ ███╗   ██╗     ██████╗
@@ -143,7 +152,8 @@ def stats():
         x, n = 30 + i * 100, max(1, round(v / top * 10)) if v else 0
         for k in range(n):
             body += f'<rect class="p" style="animation-delay:{k*70}ms" x="{x}" y="{182-k*11}" width="56" height="9" fill="{RED}"/>'
-        body += text(x + 28, 178 - n * 11, v, 13, FG, 'text-anchor="middle"') + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
+        value = text(x + 28, 178 - n * 11, v, 13, FG, 'text-anchor="middle"')
+        body += f'<g class="p" style="animation-delay:{n*70}ms">{value}</g>' + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
     langs = {}
     for r in repos["nodes"]:
         for e in r["languages"]["edges"]:
@@ -151,8 +161,9 @@ def stats():
     total = sum(langs.values()) or 1
     for i, (name, size) in enumerate(sorted(langs.items(), key=lambda kv: -kv[1])[:6]):
         y, op = 70 + i * 26, 1 - i * 0.14
-        body += f'<rect x="560" y="{y-10}" width="11" height="11" fill="{RED}" fill-opacity="{op:.2f}"/>'
-        body += text(580, y, name, 12) + text(810, y, f"{size/total:.1%}", 12, MUTED, 'text-anchor="end"')
+        row = f'<rect x="560" y="{y-10}" width="11" height="11" fill="{RED}" fill-opacity="{op:.2f}"/>'
+        row += text(580, y, name, 12) + text(810, y, f"{size/total:.1%}", 12, MUTED, 'text-anchor="end"')
+        body += f'<g class="r" style="animation-delay:{800+i*600}ms">{row}</g>'
     days = [d for w in cal["weeks"] for d in w["contributionDays"]]
     longest = run = 0
     for d in days:
@@ -174,7 +185,8 @@ def stats():
             body += f'<rect class="p" style="animation-delay:{wi*20}ms" x="{24+wi*11.6:.1f}" y="{250+row*11.6:.1f}" width="9.6" height="9.6" fill="{fill}" fill-opacity="{op:.2f}"/>'
     for x, v, label in [(660, cal["totalContributions"], "contributions this year"), (660, f"{current} day{'s' if current != 1 else ''}", "current streak"), (660, f"{longest} days", "longest streak")]:
         y = 264 + [ "contributions this year", "current streak", "longest streak"].index(label) * 34
-        body += text(x, y, v, 16, RED, 'font-weight="700"') + text(x, y + 13, label, 10, MUTED)
+        row = text(x, y, v, 16, RED, 'font-weight="700"') + text(x, y + 13, label, 10, MUTED)
+        body += f'<g class="r" style="animation-delay:{1200+(y-264)//34*500}ms">{row}</g>'
     svg("stats", 364, body)
 
 PROJECTS = [
