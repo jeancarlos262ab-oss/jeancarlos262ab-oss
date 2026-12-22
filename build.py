@@ -1,0 +1,243 @@
+"""Genera los SVG del perfil. Las estadísticas salen de la API de GitHub (necesita GITHUB_TOKEN)."""
+import base64, datetime as dt, hashlib, io, json, os, urllib.request
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+USER = "jeancarlos262ab-oss"
+ROOT = Path(__file__).parent
+OUT = ROOT / "assets"
+TOKEN = os.environ.get("GITHUB_TOKEN")
+# Mismos tonos que el portafolio (styles.css), en claro y oscuro.
+THEMES = {
+    "light": {"RED": "#0a0a0a", "DIM": "#e5e5e5", "BG": "#ffffff", "FG": "#0a0a0a", "MUTED": "#737373"},
+    "dark": {"RED": "#fafafa", "DIM": "#2a2a2a", "BG": "#121212", "FG": "#fafafa", "MUTED": "#a1a1a1"},
+}
+THEME = "dark"
+RED, DIM, BG, FG, MUTED = THEMES[THEME].values()  # RED = color de acento
+W = 840
+
+def text(x, y, s, size=14, fill=None, extra=""):
+    fill = fill or FG
+    return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" {extra}>{escape(str(s))}</text>'
+
+def svg(name, h, body, w=W):
+    css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}"
+           ".p{animation:in .5s both}@keyframes in{from{opacity:0}}"
+           ".b{animation:blink 1.1s steps(2) infinite}@keyframes blink{50%{opacity:0}}"
+           "@media(prefers-reduced-motion:reduce){*{animation:none!important}}")
+    (OUT / f"{name}-{THEME}.svg").write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+        f'<style>{css}</style>{body}</svg>', encoding="utf-8")
+
+def heading(title, command):
+    return f'<rect x="24" y="22" width="10" height="10" fill="{RED}"/>' + text(42, 32, title, 15, FG, 'font-weight="700"') + text(52 + len(title) * 9, 32, command, 13, MUTED, 'style="font-family:ui-monospace,Menlo,Consolas,monospace"')
+
+def get(url, data=None):
+    headers = {"User-Agent": USER}
+    if TOKEN and "api.github.com" in url:
+        headers["Authorization"] = f"Bearer {TOKEN}"
+    with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=30) as r:
+        return r.read()
+
+def portrait(x, y, size):
+    """Retrato en cuadros rojos: usa assets/foto.(png|jpg) o, si no hay, tu avatar de GitHub."""
+    local = next((p for p in (OUT / "foto.png", OUT / "foto.jpg") if p.exists()), None)
+    try:
+        from PIL import Image, ImageOps
+        src = local or io.BytesIO(get(f"https://github.com/{USER}.png?size=400"))
+        img = Image.open(src).convert("RGBA")
+        base = Image.new("RGBA", img.size, "black")
+        base.alpha_composite(img)
+        n = 44
+        g = ImageOps.autocontrast(ImageOps.fit(base.convert("L"), (n, n)))
+    except Exception as e:
+        print("Sin retrato:", e)
+        return ""
+    s = size / n
+    return "".join(
+        f'<rect class="p" style="animation-delay:{j*25}ms" x="{x+i*s:.1f}" y="{y+j*s:.1f}" width="{s-1:.1f}" height="{s-1:.1f}" fill="{RED}" fill-opacity="{(v if THEME == 'dark' else 255 - v)/255:.2f}"/>'
+        for j in range(n) for i in range(n) if ((v := g.getpixel((i, j))) > 25 if THEME == "dark" else v < 230))
+
+NAME_ASCII = """\
+     ██╗███████╗ █████╗ ███╗   ██╗     ██████╗ █████╗ ██████╗ ██╗      ██████╗ ███████╗
+     ██║██╔════╝██╔══██╗████╗  ██║    ██╔════╝██╔══██╗██╔══██╗██║     ██╔═══██╗██╔════╝
+     ██║█████╗  ███████║██╔██╗ ██║    ██║     ███████║██████╔╝██║     ██║   ██║███████╗
+██   ██║██╔══╝  ██╔══██║██║╚██╗██║    ██║     ██╔══██║██╔══██╗██║     ██║   ██║╚════██║
+╚█████╔╝███████╗██║  ██║██║ ╚████║    ╚██████╗██║  ██║██║  ██║███████╗╚██████╔╝███████║
+ ╚════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝     ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝ ╚═════╝ ╚══════╝
+ █████╗ ███╗   ███╗ █████╗ ██████╗  ██████╗
+██╔══██╗████╗ ████║██╔══██╗██╔══██╗██╔═══██╗
+███████║██╔████╔██║███████║██║  ██║██║   ██║
+██╔══██║██║╚██╔╝██║██╔══██║██║  ██║██║   ██║
+██║  ██║██║ ╚═╝ ██║██║  ██║██████╔╝╚██████╔╝
+╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝
+██████╗  █████╗ ██████╗ ██████╗  █████╗ ██╗     ███████╗███████╗
+██╔══██╗██╔══██╗██╔══██╗██╔══██╗██╔══██╗██║     ██╔════╝██╔════╝
+██████╔╝███████║██████╔╝██████╔╝███████║██║     █████╗  ███████╗
+██╔══██╗██╔══██║██╔══██╗██╔══██╗██╔══██║██║     ██╔══╝  ╚════██║
+██████╔╝██║  ██║██║  ██║██║  ██║██║  ██║███████╗███████╗███████║
+╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝"""
+
+def ascii_art(x, y, cw=8, ch=14):
+    """Dibuja el arte ASCII con figuras, para que se vea igual con cualquier fuente."""
+    ends = {"═": "lr", "║": "ud", "╔": "rd", "╗": "ld", "╚": "ur", "╝": "ul"}
+    blocks, lines = "", ""
+    for row, line in enumerate(NAME_ASCII.split("\n")):
+        for col, c in enumerate(line):
+            px, py = x + col * cw, y + row * ch
+            if c == "█":
+                blocks += f"M{px} {py}h{cw + .3}v{ch + .3}h-{cw + .3}z"
+            elif c in ends:
+                mx, my = px + cw / 2, py + ch / 2
+                to = {"l": (px, my), "r": (px + cw, my), "u": (mx, py), "d": (mx, py + ch)}
+                lines += "".join(f"M{mx} {my}L{to[d][0]} {to[d][1]}" for d in ends[c])
+    return f'<g class="p"><path d="{blocks}" fill="{RED}"/><path d="{lines}" stroke="{MUTED}" stroke-width="1.5" fill="none"/></g>'
+
+def header():
+    body = ascii_art(24, 24) + portrait(636, 130, 176)
+    body += text(24, 314, "Full-stack developer who builds complete products", 15)
+    body += f'<rect x="24" y="328" width="8" height="8" fill="{RED}"/>' + text(40, 336, "Computer Science Engineering, BUAP", 13, MUTED)
+    svg("header", 356, body)
+
+def about():
+    log = [("sep 2026", "3rd place at FEPRO 2026 with Dacty (sign language translator)"),
+           ("2026", "built the Kairo Lunar frontend for NASA Space Apps Challenge"),
+           ("nov 2025", "national finalist, Banxico SPEI Hackathon with BEXI"),
+           ("feb 2025", "top 5% at the International Science Contest, Tec de Monterrey"),
+           ("jan 2025", "1st place at CECyTE Puebla science fair with SyncWellth")]
+    body = heading("about", "git log --graph") + f'<path d="M31 72V{66+(len(log)-1)*34}" stroke="{RED}" stroke-width="2"/>'
+    for i, (date, msg) in enumerate(log):
+        y = 66 + i * 34
+        sha = hashlib.sha1(msg.encode()).hexdigest()[:7]
+        row = f'<rect x="25" y="{y-6}" width="12" height="12" fill="{'none' if i == 0 else RED}" stroke="{RED}" stroke-width="2"/>'
+        row += text(52, y + 4, sha, 12, RED) + text(118, y + 4, msg, 13) + text(816, y + 4, date, 11, MUTED, 'text-anchor="end"')
+        body += f'<g class="p" style="animation-delay:{i*180}ms">{row}</g>'
+    svg("about", 232, body)
+
+def stack():
+    icons = [("python", "Python"), ("java", "Java"), ("c", "C"), ("cplusplus", "C++"), ("typescript", "TypeScript"),
+             ("javascript", "JavaScript"), ("dart", "Dart"), ("react", "React"), ("nextjs", "Next.js"), ("vite", "Vite"),
+             ("astro", "Astro"), ("threejs", "Three.js"), ("d3js", "D3.js"), ("fastapi", "FastAPI"), ("flutter", "Flutter"),
+             ("qt", "Qt Designer"), ("mysql", "MySQL"), ("postgresql", "PostgreSQL"), ("sqlite", "SQLite"), ("aws", "AWS")]
+    body = heading("stack", f"ls ~/stack | wc -l  {len(icons)}")
+    for i, (file, label) in enumerate(icons):
+        s = (OUT / "icons" / f"{file}.svg").read_text()
+        if file == "threejs" and THEME == "dark":
+            s = s.replace("<svg", '<svg fill="#fff"', 1)
+        for dark in ("#252f3e", "#000014", "#150426") if THEME == "dark" else ():
+            s = s.replace(dark, "#fff")
+        x, y = 24 + (i % 10) * 80, 56 + (i // 10) * 90
+        uri = base64.b64encode(s.encode()).decode()
+        name = text(x + 38, y + 60, label, 11, FG, 'text-anchor="middle"')
+        body += f'<g class="p" style="animation-delay:{i*60}ms"><image x="{x+18}" y="{y}" width="40" height="40" href="data:image/svg+xml;base64,{uri}"/>{name}</g>'
+    svg("stack", 236, body)
+
+def stats():
+    body = heading("stats", "gh api graphql")
+    if not TOKEN:
+        svg("stats", 90, body + text(24, 66, "Waiting for the first run of the GitHub Action.", 13, MUTED))
+        return
+    query = """query($u:String!){user(login:$u){
+      repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){totalCount nodes{stargazerCount
+        languages(first:10){edges{size node{name}}}}}
+      pullRequests{totalCount} issues{totalCount}
+      contributionsCollection{totalCommitContributions contributionCalendar{totalContributions
+        weeks{contributionDays{date contributionCount}}}}}}"""
+    res = json.loads(get("https://api.github.com/graphql", json.dumps({"query": query, "variables": {"u": USER}}).encode()))
+    if "errors" in res:
+        raise SystemExit(res["errors"])
+    u = res["data"]["user"]
+    repos, cal = u["repositories"], u["contributionsCollection"]["contributionCalendar"]
+    bars = [("commits (year)", u["contributionsCollection"]["totalCommitContributions"]), ("PRs", u["pullRequests"]["totalCount"]),
+            ("issues", u["issues"]["totalCount"]), ("stars", sum(r["stargazerCount"] for r in repos["nodes"])), ("repos", repos["totalCount"])]
+    top = max(v for _, v in bars) or 1
+    for i, (label, v) in enumerate(bars):
+        x, n = 30 + i * 100, max(1, round(v / top * 10)) if v else 0
+        for k in range(n):
+            body += f'<rect class="p" style="animation-delay:{k*70}ms" x="{x}" y="{182-k*11}" width="56" height="9" fill="{RED}"/>'
+        body += text(x + 28, 178 - n * 11, v, 13, FG, 'text-anchor="middle"') + text(x + 28, 210, label, 11, MUTED, 'text-anchor="middle"')
+    langs = {}
+    for r in repos["nodes"]:
+        for e in r["languages"]["edges"]:
+            langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"]
+    total = sum(langs.values()) or 1
+    for i, (name, size) in enumerate(sorted(langs.items(), key=lambda kv: -kv[1])[:6]):
+        y, op = 70 + i * 26, 1 - i * 0.14
+        body += f'<rect x="560" y="{y-10}" width="11" height="11" fill="{RED}" fill-opacity="{op:.2f}"/>'
+        body += text(580, y, name, 12) + text(810, y, f"{size/total:.1%}", 12, MUTED, 'text-anchor="end"')
+    days = [d for w in cal["weeks"] for d in w["contributionDays"]]
+    longest = run = 0
+    for d in days:
+        run = run + 1 if d["contributionCount"] else 0
+        longest = max(longest, run)
+    current = 0
+    past = days if days[-1]["contributionCount"] else days[:-1]  # hoy aún no rompe la racha
+    for d in reversed(past):
+        if not d["contributionCount"]:
+            break
+        current += 1
+    peak = max(d["contributionCount"] for d in days) or 1
+    for wi, week in enumerate(cal["weeks"]):
+        for d in week["contributionDays"]:
+            row = (dt.date.fromisoformat(d["date"]).weekday() + 1) % 7
+            c = d["contributionCount"]
+            fill = RED if c else DIM
+            op = 0.35 + 0.65 * min(1, c / peak * 2) if c else 0.55
+            body += f'<rect class="p" style="animation-delay:{wi*20}ms" x="{24+wi*11.6:.1f}" y="{250+row*11.6:.1f}" width="9.6" height="9.6" fill="{fill}" fill-opacity="{op:.2f}"/>'
+    for x, v, label in [(660, cal["totalContributions"], "contributions this year"), (660, f"{current} day{'s' if current != 1 else ''}", "current streak"), (660, f"{longest} days", "longest streak")]:
+        y = 264 + [ "contributions this year", "current streak", "longest streak"].index(label) * 34
+        body += text(x, y, v, 16, RED, 'font-weight="700"') + text(x, y + 13, label, 10, MUTED)
+    svg("stats", 364, body)
+
+PROJECTS = [
+ ("abordo", "Abordo", "Fare payments for public transport|with CoDi QR codes", "Flutter, AWS", "Abordo"),
+ ("arcus", "Arcus", "Serverless AI review of pull|requests, commented on GitHub", "AWS Lambda, Bedrock", "Arcus"),
+ ("glifo", "Glifo", "Cultural heritage digitization|with AI that runs 100% locally", "React, FastAPI", "Glifo"),
+ ("kairo", "Kairo Lunar", "Frontend for a 3D visualizer|of the lunar south pole", "React, Three.js, D3.js", "KairoLunar"),
+ ("finkaan", "FinKaan", "Gamified financial education|app for young people", "Flutter, Dart", "FinKaan"),
+ ("quest", "3B Quest", "Turns in-store shopping into|a game with missions and QR", "React, Astro", "3BQuest"),
+]
+
+def cards():
+    for slug, name, desc, tech, _ in PROJECTS:
+        body = f'<rect x="1" y="1" width="408" height="128" rx="10" fill="none" stroke="{DIM}" stroke-width="2"/>'
+        body += text(20, 32, name, 16, RED, 'font-weight="700"')
+        body += "".join(text(20, 58 + i * 18, line, 12) for i, line in enumerate(desc.split("|")))
+        body += f'<rect x="20" y="104" width="8" height="8" fill="{RED}"/>' + text(36, 112, tech, 11, MUTED)
+        body += "".join(f'<rect class="b" style="animation-delay:{k*250}ms" x="{358+k*12}" y="22" width="8" height="8" fill="{RED}"/>' for k in range(3))
+        svg(f"card-{slug}", 130, body, 410)
+
+def footer():
+    body = text(24, 34, "$ git push origin main", 14, FG) + text(24, 56, "Writing objects: 100%, done.", 12, MUTED)
+    body += "".join(f'<rect class="p" style="animation-delay:{i*60}ms" x="{24+i*14}" y="70" width="11" height="11" fill="{RED}"/>' for i in range(57))
+    svg("footer", 100, body)
+
+def readme():
+    def img(n, alt, w="100%"):
+        return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{n}-dark.svg">'
+                f'<img src="assets/{n}-light.svg" width="{w}" alt="{alt}"></picture>')
+    def badge(label, logo, url):
+        src = lambda bg, fg: f"https://img.shields.io/badge/{label}-{bg}?style=for-the-badge" + (f"&logo={logo}&logoColor={fg}" if logo else "")
+        light, dark = src("171717", "white"), src("fafafa", "black")
+        return (f'<a href="{url}"><picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
+                f'<img src="{light}" alt="{label}"></picture></a>')
+    cards_md = "\n".join(f'<a href="https://github.com/{USER}/{repo}">{img("card-"+s, n, "49%")}</a>' for s, n, _, _, repo in PROJECTS)
+    badge = lambda label, logo, url: f'<a href="{url}"><img src="https://img.shields.io/badge/{label}-08060a?style=for-the-badge&logo={logo}&logoColor=ff3b3b" alt="{label}"></a>'
+    (ROOT / "README.md").write_text("\n\n".join([
+        '<div align="center">',
+        img("header", "Jean Carlos Amado Barrales, full-stack developer, Computer Science Engineering at BUAP"),
+        img("about", "3rd place FEPRO 2026, NASA Space Apps frontend, Banxico national finalist, top 5% Tec de Monterrey, 1st place CECyTE Puebla"),
+        img("stack", "Python, Java, C, C++, TypeScript, JavaScript, Dart, React, Next.js, Vite, Astro, Three.js, D3.js, FastAPI, Flutter, Qt, MySQL, PostgreSQL, SQLite, AWS"),
+        img("stats", "GitHub statistics"),
+        cards_md,
+        "\n".join([badge("GitHub", "github", f"https://github.com/{USER}"),
+                   badge("Email", "gmail", "mailto:jeancarlos262ab@gmail.com"),
+                   badge("LinkedIn", "", "https://www.linkedin.com/in/jean-carlos-amado-barrales-bbb856397")]),
+        img("footer", "git push origin main"),
+        "</div>"]) + "\n", encoding="utf-8")
+
+for THEME, colors in THEMES.items():
+    RED, DIM, BG, FG, MUTED = colors.values()
+    for part in (header, about, stack, stats, cards, footer):
+        part()
+readme()
