@@ -2,6 +2,7 @@
 import base64, datetime as dt, hashlib, io, json, os, re, urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape
+from xml.dom import minidom
 
 USER = "jeancarlos262ab-oss"
 ROOT = Path(__file__).parent
@@ -20,36 +21,45 @@ def text(x, y, s, size=14, fill=None, extra=""):
     fill = fill or FG
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" {extra}>{escape(str(s))}</text>'
 
-def animate(name, body):
-    """Marca cada pieza para que use la misma animación que las gráficas."""
-    kind = "slide" if name == "about" else "pop"
-    body = re.sub(r'class="[pb]" style="animation-delay:(\d+)ms"', lambda m: f'data-{kind}="{int(m[1]) + 200}"', body)
-    body = body.replace('<g class="p">', '<g data-slide="200">')
-    if name == "header":  # el retrato crece por filas (mucho más ligero que animar cada cuadro)
-        body = re.sub(r'(?:<rect data-pop="(\d+)" [^>]*/>)(?:<rect data-pop="\1" [^>]*/>)*',
-                      lambda m: f'<g data-grow="{m[1]}">' + re.sub(r' data-pop="\d+"', "", m[0]) + "</g>", body)
-    if name in ("header", "footer"):
-        body = re.sub(r'<text [^>]*>[^<]*</text>', lambda m: f'<g data-slide="400">{m[0]}</g>', body)
-    if name.startswith(("card-", "contact-")):  # el marco queda fijo y el contenido entra
-        frame, rest = body.split("/>", 1)
-        body = f'{frame}/><g data-slide="200">{rest}</g>'
-    return body
+# Secuencia común: cada imagen entra según su posición en el README y sale en el mismo orden.
+CYCLE, EXIT, FADE = 14000, 10800, 500  # milisegundos
+START = {"header": 0, "about": 400, "stack": 800, "stats": 1200,
+         "card-abordo": 1600, "card-arcus": 1600, "card-glifo": 1900, "card-kairo": 1900,
+         "card-finkaan": 2200, "card-syncwellth": 2200, "contact": 2500, "footer": 2700}
+
+def top(node):
+    """Coordenada y más alta de un elemento y sus hijos."""
+    ys = []
+    for n in [node, *node.getElementsByTagName("*")]:
+        if n.hasAttribute("y"):
+            ys.append(float(n.getAttribute("y")))
+        elif m := re.match(r"M[\d.]+ ([\d.]+)", n.getAttribute("d")):
+            ys.append(float(m[1]))
+    return min(ys, default=0)
+
+def animate(name, h, body):
+    """Agrupa el contenido en 4 franjas horizontales: pocas animaciones, solo opacidad y posición."""
+    body = re.sub(r' (?:class="[pb]"|data-(?:pop|slide|grow)="\d+"|style="animation-delay:\d+ms")', "", body)
+    bands = [[], [], [], []]
+    for node in minidom.parseString(f"<r>{body}</r>").documentElement.childNodes:
+        bands[min(3, int(top(node) * 4 / h))].append(node.toxml())
+    start = START["contact" if name.startswith("contact-") else name]
+    pct = lambda ms: f"{ms * 100 / CYCLE:.2f}%"
+    css = f".a{{animation:{CYCLE}ms ease-in-out infinite both}}"
+    out = ""
+    for i, band in enumerate(filter(None, bands)):
+        t = start + i * 100
+        end = EXIT + t * 7 // 10
+        css += (f".t{i}{{animation-name:t{i}}}@keyframes t{i}{{"
+                f"0%,{pct(t)}{{opacity:0;transform:translateY(8px)}}"
+                f"{pct(t + FADE)},{pct(end)}{{opacity:1;transform:none}}"
+                f"{pct(end + FADE)},100%{{opacity:0;transform:translateY(-8px)}}}}")
+        out += f'<g class="a t{i}">{"".join(band)}</g>'
+    return css + "@media(prefers-reduced-motion:reduce){.a{animation:none}}", out
 
 def svg(name, h, body, w=W):
-    css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}")
-    body = animate(name, body)
-    if "data-" in body:  # ciclo de 20 s: entra con transición, permanece y sale
-        css += ".a{animation:20s infinite;transform-box:fill-box;transform-origin:center}"
-        hidden = {"pop": "scale(0)", "slide": "translateX(320px)", "grow": "scaleY(0)"}
-        for kind, d in sorted(set(re.findall(r'data-(pop|slide|grow)="(\d+)"', body))):
-            start, end = int(d) / 200, (int(d) + 700) / 200  # ms -> % del ciclo
-            css += (f".{kind}{d}{{animation-name:{kind}{d}}}@keyframes {kind}{d}{{"
-                    f"0%,{start:.2f}%{{transform:{hidden[kind]};animation-timing-function:cubic-bezier(.22,1,.36,1)}}"
-                    f"{end:.2f}%,94%{{transform:none;animation-timing-function:cubic-bezier(.64,0,.78,0)}}"
-                    f"97.5%,100%{{transform:{hidden[kind]}}}}}")
-        css += "@media(prefers-reduced-motion:reduce){*{animation:none!important}}"
-        css += "".join(f".grow{d}{{transform-origin:bottom}}" for d in re.findall(r'data-grow="(\d+)"', body))
-        body = re.sub(r'data-(pop|slide|grow)="(\d+)"', r'class="a \1\2"', body)
+    css, body = animate(name, h, body)
+    css = "text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}" + css
     (OUT / f"{name}-{THEME}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
         f'<style>{css}</style>{body}</svg>', encoding="utf-8")
