@@ -22,39 +22,58 @@ def text(x, y, s, size=14, fill=None, extra=""):
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" {extra}>{escape(str(s))}</text>'
 
 # Secuencia común: cada imagen entra según su posición en el README y sale en el mismo orden.
-CYCLE, EXIT, FADE = 14000, 10800, 500  # milisegundos
+CYCLE, EXIT, MOVE = 14000, 10500, 600  # milisegundos
 START = {"header": 0, "about": 400, "stack": 800, "stats": 1200,
          "card-abordo": 1600, "card-arcus": 1600, "card-glifo": 1900, "card-kairo": 1900,
          "card-finkaan": 2200, "card-syncwellth": 2200, "contact": 2500, "footer": 2700}
 
-def top(node):
-    """Coordenada y más alta de un elemento y sus hijos."""
-    ys = []
-    for n in [node, *node.getElementsByTagName("*")]:
-        if n.hasAttribute("y"):
-            ys.append(float(n.getAttribute("y")))
-        elif m := re.match(r"M[\d.]+ ([\d.]+)", n.getAttribute("d")):
-            ys.append(float(m[1]))
-    return min(ys, default=0)
+HIDDEN = {"slide": "translateX(900px)", "pop": "scale(0)", "grow": "scaleY(0)"}
+
+def pieces(name, body):
+    """Divide el SVG en piezas (tipo de transición, contenido), en orden de aparición."""
+    nodes = minidom.parseString(f"<r>{body}</r>").documentElement.childNodes
+    if name.startswith(("card-", "contact-")):
+        return [("pop", "".join(n.toxml() for n in nodes))]
+    out, squares = [], []  # los cuadritos (retrato y footer) se agrupan para que sea ligero
+    for n in nodes:
+        xml = n.toxml()
+        if name in ("header", "footer") and n.tagName == "rect" and float(n.getAttribute("width")) <= 11:
+            squares.append(xml)
+            continue
+        mark = re.search(r'data-(pop|slide|grow)=', xml)
+        if name == "stats" and mark:
+            kind = mark[1]
+        elif n.tagName == "path":
+            kind = "grow"
+        elif name == "stack" and n.getElementsByTagName("image"):
+            kind = "pop"
+        else:
+            kind = "slide"
+        out.append((kind, xml))
+    size = max(1, -(-len(squares) // 8))
+    out += [("grow" if name == "header" else "pop", "".join(squares[i:i + size])) for i in range(0, len(squares), size)]
+    return out
 
 def animate(name, h, body):
-    """Agrupa el contenido en 4 franjas horizontales: pocas animaciones, solo opacidad y posición."""
-    body = re.sub(r' (?:class="[pb]"|data-(?:pop|slide|grow)="\d+"|style="animation-delay:\d+ms")', "", body)
-    bands = [[], [], [], []]
-    for node in minidom.parseString(f"<r>{body}</r>").documentElement.childNodes:
-        bands[min(3, int(top(node) * 4 / h))].append(node.toxml())
+    """Mismas transiciones de las gráficas, encadenadas de arriba hacia abajo."""
+    items = pieces(name, body)
+    clean = r' (?:class="[pb]"|data-(?:pop|slide|grow)="\d+"|style="animation-delay:\d+ms")'
     start = START["contact" if name.startswith("contact-") else name]
+    step = min(90, 600 // max(1, len(items)))
     pct = lambda ms: f"{ms * 100 / CYCLE:.2f}%"
-    css = f".a{{animation:{CYCLE}ms ease-in-out infinite both}}"
-    out = ""
-    for i, band in enumerate(filter(None, bands)):
-        t = start + i * 100
+    css = f".a{{animation:{CYCLE}ms infinite both;transform-box:fill-box;transform-origin:center}}.grow{{transform-origin:bottom}}"
+    out, done = "", set()
+    for i, (kind, xml) in enumerate(items):
+        t = start + i * step
         end = EXIT + t * 7 // 10
-        css += (f".t{i}{{animation-name:t{i}}}@keyframes t{i}{{"
-                f"0%,{pct(t)}{{opacity:0;transform:translateY(8px)}}"
-                f"{pct(t + FADE)},{pct(end)}{{opacity:1;transform:none}}"
-                f"{pct(end + FADE)},100%{{opacity:0;transform:translateY(-8px)}}}}")
-        out += f'<g class="a t{i}">{"".join(band)}</g>'
+        key = f"{kind}{t}"
+        if key not in done:
+            done.add(key)
+            css += (f".{key}{{animation-name:{key}}}@keyframes {key}{{"
+                    f"0%,{pct(t)}{{transform:{HIDDEN[kind]};animation-timing-function:cubic-bezier(.22,1,.36,1)}}"
+                    f"{pct(t + MOVE)},{pct(end)}{{transform:none;animation-timing-function:cubic-bezier(.64,0,.78,0)}}"
+                    f"{pct(end + MOVE)},100%{{transform:{HIDDEN[kind]}}}}}")
+        out += f'<g class="a {"grow " if kind == "grow" else ""}{key}">{re.sub(clean, "", xml)}</g>'
     return css + "@media(prefers-reduced-motion:reduce){.a{animation:none}}", out
 
 def svg(name, h, body, w=W):
