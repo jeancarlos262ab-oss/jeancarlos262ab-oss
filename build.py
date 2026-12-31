@@ -20,9 +20,25 @@ def text(x, y, s, size=14, fill=None, extra=""):
     fill = fill or FG
     return f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" {extra}>{escape(str(s))}</text>'
 
+def animate(name, body):
+    """Marca cada pieza para que use la misma animación que las gráficas."""
+    kind = "slide" if name == "about" else "pop"
+    body = re.sub(r'class="[pb]" style="animation-delay:(\d+)ms"', lambda m: f'data-{kind}="{int(m[1]) + 200}"', body)
+    body = body.replace('<g class="p">', '<g data-slide="200">')
+    if name == "header":  # el retrato crece por filas (mucho más ligero que animar cada cuadro)
+        body = re.sub(r'(?:<rect data-pop="(\d+)" [^>]*/>)(?:<rect data-pop="\1" [^>]*/>)*',
+                      lambda m: f'<g data-grow="{m[1]}">' + re.sub(r' data-pop="\d+"', "", m[0]) + "</g>", body)
+    if name in ("header", "footer"):
+        body = re.sub(r'<text [^>]*>[^<]*</text>', lambda m: f'<g data-slide="400">{m[0]}</g>', body)
+    if name.startswith(("card-", "contact-")):  # el marco queda fijo y el contenido entra
+        frame, rest = body.split("/>", 1)
+        body = f'{frame}/><g data-slide="200">{rest}</g>'
+    return body
+
 def svg(name, h, body, w=W):
     css = ("text{font-family:Geist,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}")
-    if name == "stats":  # ciclo de 20 s: entra con transición, permanece y sale
+    body = animate(name, body)
+    if "data-" in body:  # ciclo de 20 s: entra con transición, permanece y sale
         css += ".a{animation:20s infinite;transform-box:fill-box;transform-origin:center}"
         hidden = {"pop": "scale(0)", "slide": "translateX(320px)", "grow": "scaleY(0)"}
         for kind, d in sorted(set(re.findall(r'data-(pop|slide|grow)="(\d+)"', body))):
@@ -39,7 +55,7 @@ def svg(name, h, body, w=W):
         f'<style>{css}</style>{body}</svg>', encoding="utf-8")
 
 def heading(title, command):
-    return f'<rect x="24" y="22" width="10" height="10" fill="{RED}"/>' + text(42, 32, title, 15, FG, 'font-weight="700"') + text(52 + len(title) * 9, 32, command, 13, MUTED, 'style="font-family:ui-monospace,Menlo,Consolas,monospace"')
+    return f'<g data-slide="200"><rect x="24" y="22" width="10" height="10" fill="{RED}"/>' + text(42, 32, title, 15, FG, 'font-weight="700"') + text(52 + len(title) * 9, 32, command, 13, MUTED, 'style="font-family:ui-monospace,Menlo,Consolas,monospace"') + "</g>"
 
 def get(url, data=None):
     headers = {"User-Agent": USER}
@@ -105,7 +121,6 @@ def header():
 
 def about():
     log = [("sep 2026", "3rd place at FEPRO 2026 with Dacty (sign language translator)"),
-           ("2026", "built the Kairo Lunar frontend for NASA Space Apps Challenge"),
            ("nov 2025", "national finalist, Banxico SPEI Hackathon with BEXI"),
            ("feb 2025", "top 5% at the International Science Contest, Tec de Monterrey"),
            ("jan 2025", "1st place at CECyTE Puebla science fair with SyncWellth")]
@@ -116,7 +131,7 @@ def about():
         row = f'<rect x="25" y="{y-6}" width="12" height="12" fill="{'none' if i == 0 else RED}" stroke="{RED}" stroke-width="2"/>'
         row += text(52, y + 4, sha, 12, RED) + text(118, y + 4, msg, 13) + text(816, y + 4, date, 11, MUTED, 'text-anchor="end"')
         body += f'<g class="p" style="animation-delay:{i*180}ms">{row}</g>'
-    svg("about", 232, body)
+    svg("about", 198, body)
 
 def stack():
     icons = [("python", "Python"), ("java", "Java"), ("c", "C"), ("cplusplus", "C++"), ("typescript", "TypeScript"),
@@ -210,7 +225,7 @@ PROJECTS = [
  ("glifo", "Glifo", "Cultural heritage digitization|with AI that runs 100% locally", "React, FastAPI", "Glifo"),
  ("kairo", "Kairo Lunar", "Frontend for a 3D visualizer|of the lunar south pole", "React, Three.js, D3.js", "KairoLunar"),
  ("finkaan", "FinKaan", "Gamified financial education|app for young people", "Flutter, Dart", "FinKaan"),
- ("quest", "3B Quest", "Turns in-store shopping into|a game with missions and QR", "React, Astro", "3BQuest"),
+ ("syncwellth", "SyncWellth", "Medical records app that|connects patients and doctors", "Python, Qt, MySQL", "SyncWellth"),
 ]
 
 def cards():
@@ -253,7 +268,7 @@ def readme():
     (ROOT / "README.md").write_text("\n\n".join([
         '<div align="center">',
         img("header", "Jean Carlos Amado Barrales, full-stack developer, Computer Science Engineering at BUAP"),
-        img("about", "3rd place FEPRO 2026, NASA Space Apps frontend, Banxico national finalist, top 5% Tec de Monterrey, 1st place CECyTE Puebla"),
+        img("about", "3rd place FEPRO 2026, Banxico national finalist, top 5% Tec de Monterrey, 1st place CECyTE Puebla"),
         img("stack", "Python, Java, C, C++, TypeScript, JavaScript, Dart, React, Next.js, Vite, Astro, Three.js, D3.js, FastAPI, Flutter, Qt, MySQL, PostgreSQL, SQLite, AWS"),
         img("stats", "GitHub statistics"),
         cards_md,
